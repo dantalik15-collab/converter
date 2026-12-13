@@ -24,6 +24,20 @@ Check(Media.AudioOptions("mp3", 2, 1).SequenceEqual(["-c:a", "copy"]), "Stream c
 Check(Media.AudioOptions("aac", 1, 0).SequenceEqual(["-c:a", "libmp3lame", "-q:a", "0"]), "Mono V0");
 Check(Media.AudioOptions("aac", 6, 1).SequenceEqual(["-c:a", "libmp3lame", "-b:a", "320k", "-ac", "2"]), "Multichannel downmix");
 
+Check(YouTubeProxy.Parse("  ") == null, "Default network");
+var custom = YouTubeProxy.Parse(" socks5://127.0.0.1:1080/ ")!;
+Check(custom.Address == "socks5://127.0.0.1:1080", "SOCKS5 normalization");
+Check(YouTubeProxy.Parse("https://proxy.example:443")?.Address == "https://proxy.example:443", "Explicit default port");
+Check(custom.ArgumentsFor("https://rutube.ru/video/test/").Length == 0, "Rutube routing unchanged");
+Check(custom.ArgumentsFor("https://youtu.be/123").SequenceEqual(["--proxy", custom.Address]), "YouTube proxy");
+foreach (string bad in new[] { "https://user:password@proxy:443", "http://host", "ftp://test:22", "http://localhost:0", "https://test:443/key", "http://test:65536", "http://test:80?token=a" })
+{
+    try { YouTubeProxy.Parse(bad); throw new Exception("Invalid proxy accepted"); }
+    catch (FormatException) { Check(true, "Reject malformed or sensitive proxy"); }
+}
+Check(YouTubeErrors.Explain("Sign in to confirm you're not a bot", false).Contains("подтверждение"), "Challenge is not a network error");
+Check(YouTubeErrors.Explain("ProxyError: connection refused", true).Contains("порт"), "Proxy diagnostic");
+
 if (args.Length != 0)
 {
     var tools = Path.GetFullPath(args[0]);
@@ -69,6 +83,20 @@ if (args.Length != 0)
             throw new Exception();
         }
         catch (OperationCanceledException) { Check(watch.Elapsed.TotalSeconds < 8, "Interrupt FFmpeg"); }
+
+        using (var endpoint = new ProxyFixture(await File.ReadAllBytesAsync(video)))
+        using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(35)))
+        {
+            // The target has no DNS record. Only the local HTTP proxy can serve this clip.
+            var proxyService = new MediaService(new FixtureRunner(runner, "http://fixture.invalid/clip.mp4"), tools);
+            const string proxyUrl = "https://youtu.be/local-fixture";
+            var preview = await proxyService.Inspect(proxyUrl, limit.Token, endpoint.Proxy);
+            Check(preview.Title.Length > 0 && endpoint.Requests > 0, "yt-dlp preview via proxy");
+            int before = endpoint.Requests;
+            var saved = await proxyService.Execute(new(proxyUrl, temp, OutputKind.Video, 0, Proxy: endpoint.Proxy),
+                reports, limit.Token);
+            Check(File.Exists(saved) && endpoint.Requests > before, "yt-dlp download via proxy");
+        }
 
         if (args.Length > 1)
         {

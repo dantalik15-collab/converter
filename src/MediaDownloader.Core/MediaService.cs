@@ -9,20 +9,20 @@ public sealed class MediaService(IToolRunner runner, string tools)
     private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mkv", ".webm", ".mov", ".flv", ".ts", ".m4v", ".avi", ".3gp", ".ogv" };
 
-    private IEnumerable<string> Common(string url)
+    private IEnumerable<string> Common(string url, YouTubeProxy? proxy)
     {
         if (Media.Platform(url) == null) throw new ArgumentException("Укажите ссылку YouTube или Rutube.");
         string[] runtime = OperatingSystem.IsWindows()
             ? ["--no-js-runtimes", "--js-runtimes", "deno:" + Path.Combine(tools, "deno.exe")] : [];
         return ["--ignore-config", "--no-plugin-dirs", "--no-playlist", "--playlist-end", "1",
             "--encoding", "utf-8", "--socket-timeout", "18", "--extractor-retries", "2",
-            "--ffmpeg-location", tools, "--no-colors", .. runtime];
+            "--ffmpeg-location", tools, "--no-colors", .. runtime, .. (proxy?.ArgumentsFor(url) ?? [])];
     }
 
-    public async Task<Preview> Inspect(string url, CancellationToken token)
+    public async Task<Preview> Inspect(string url, CancellationToken token, YouTubeProxy? proxy = null)
     {
         Preview? info = null;
-        await runner.Run("yt-dlp", [.. Common(url), "--simulate", "--print", "%(.{title,duration,thumbnail})j",
+        await runner.Run("yt-dlp", [.. Common(url, proxy), "--simulate", "--print", "%(.{title,duration,thumbnail})j",
             "--", url], tools, line => info = JsonSerializer.Deserialize<Preview>(line), token);
         return info ?? throw new InvalidDataException("Нет данных о видео.");
     }
@@ -78,7 +78,7 @@ public sealed class MediaService(IToolRunner runner, string tools)
         string? title = null;
         string? file = null;
         progress.Report(new(Stage.Download));
-        await runner.Run("yt-dlp", [.. Common(job.Source), "--no-simulate", "--newline", "--progress",
+        await runner.Run("yt-dlp", [.. Common(job.Source, job.Proxy), "--no-simulate", "--newline", "--progress",
             "--progress-delta", "0.35", "--concurrent-fragments", "4", "--abort-on-unavailable-fragments",
             "--match-filters", "!is_live & !is_upcoming", "-f", Media.Format(job.Kind, job.QualityIndex),
             "-o", "input.%(ext)s", "--print", "before_dl:TITLE:%(title)j",

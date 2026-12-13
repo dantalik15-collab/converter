@@ -6,7 +6,7 @@ namespace MediaDownloader.Core;
 public enum OutputKind { Video, Mp3 }
 public enum Stage { Download, Convert, Verify }
 
-public sealed record Job(string Source, string Folder, OutputKind Kind, int QualityIndex, bool Local = false);
+public sealed record Job(string Source, string Folder, OutputKind Kind, int QualityIndex, bool Local = false, YouTubeProxy? Proxy = null);
 public sealed record Update(Stage Stage, double? Percent = null, double? BytesPerSecond = null,
     double? SecondsLeft = null, string? Title = null);
 public sealed record Preview(

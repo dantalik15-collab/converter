@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
@@ -7,15 +6,24 @@ using MediaDownloader.Core;
 
 namespace MediaDownloader;
 
-public sealed record Result(Job Job, string? File, string Title, string? Error)
+public sealed class Result(Job job, string? file, string title, string? error)
 {
+    public Job Job { get; } = job;
+    public string? File { get; } = file;
+    public string Title { get; } = title;
+    public string? Error { get; } = error;
+    internal bool Presented { get; set; }
+
     public bool Failed => Error != null;
     public bool CanConvert => !Failed && Job.Kind == OutputKind.Video;
-    public string Details => Failed ? "Ошибка  ·  " + Error!.Split('\n').Last() :
+    public string? Hint => Failed && !Job.Local && Media.Platform(Job.Source) == "YouTube" &&
+        Error!.StartsWith("yt-dlp", StringComparison.OrdinalIgnoreCase)
+        ? YouTubeErrors.Explain(Error, Job.Proxy != null) : null;
+    public string Details => Failed ? "Ошибка  ·  " + (Hint ?? Error!.Split('\n').Last()) :
         (CanConvert ? "Видео" : "Аудио") + "  ·  " + Path.GetExtension(File)![1..].ToUpperInvariant();
 }
 
-public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
+public sealed class MainViewModel(MediaService service, YouTubeProxy? initialProxy = null) : INotifyPropertyChanged
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 5_000_000 };
     private readonly Queue<Job> waiting = new();
@@ -33,13 +41,24 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
         foreach (var name in properties) PropertyChanged?.Invoke(this, new(name));
     }
 
-    public ObservableCollection<Result> Results { get; } = [];
+    public ResultHistory History { get; } = new();
     public string Folder { get; private set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         "Downloads", "MediaDownloader");
     public void SetFolder(string folder)
     {
         Folder = folder;
         Notify(nameof(Folder));
+    }
+
+    public YouTubeProxy? Proxy { get; private set; } = initialProxy;
+    public string NetworkLabel => Proxy == null ? "Сеть YouTube" : "YouTube · прокси";
+    public void SetProxy(YouTubeProxy? proxy)
+    {
+        Proxy = proxy;
+        Notify(nameof(NetworkLabel));
+        if (Media.Platform(Url) != "YouTube") return;
+        preview?.Cancel();
+        inspecting = LoadPreview(Url.Trim());
     }
 
     public string Url
@@ -63,6 +82,7 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
     private async Task LoadPreview(string source)
     {
         var site = Media.Platform(source);
+        var proxy = site == "YouTube" ? Proxy : null;
         VideoTitle = source == "" ? "Предпросмотр видео" : site == null ? "Проверьте ссылку" : "Получаем данные…";
         Description = site ?? (source == "" ? "Вставьте ссылку выше" : "Укажите адрес видео YouTube или Rutube");
         Duration = "";
@@ -75,7 +95,7 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
         try
         {
             await Task.Delay(550, token);
-            var info = await Task.Run(() => service.Inspect(source, token), token);
+            var info = await Task.Run(() => service.Inspect(source, token, proxy), token);
             token.ThrowIfCancellationRequested();
             VideoTitle = info.Title;
             Duration = info.Duration > 0 ? Media.Clock(info.Duration) : "";
@@ -84,7 +104,8 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
             if (!Uri.TryCreate(info.Thumbnail, UriKind.Absolute, out var uri) || uri.Scheme != "https") return;
             try
             {
-                var bytes = await Http.GetByteArrayAsync(uri, token);
+                using var routed = proxy?.CreateClient();
+                var bytes = await (routed ?? Http).GetByteArrayAsync(uri, token);
                 var bitmap = await Task.Run(() =>
                 {
                     using var stream = new MemoryStream(bytes);
@@ -104,10 +125,11 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
             catch (Exception) { /* Artwork is optional. */ }
         }
         catch (Exception) when (preview != request || stopping || Url.Trim() != source) { }
-        catch (Exception)
+        catch (Exception ex)
         {
             VideoTitle = "Предпросмотр недоступен";
-            Description = site + "  ·  Можно попробовать скачать";
+            Description = site == "YouTube" ? YouTubeErrors.Explain(ex.Message, proxy != null)
+                : site + "  ·  Можно попробовать скачать";
             Notify(nameof(VideoTitle), nameof(Description));
         }
         finally { if (preview == request) preview = null; }
@@ -158,7 +180,8 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
     public void Enqueue(Job job)
     {
         if (stopping) return;
-        waiting.Enqueue(job);
+        // Retrying a failed item picks up any network change made since the first attempt.
+        waiting.Enqueue(job with { Proxy = !job.Local && Media.Platform(job.Source) == "YouTube" ? Proxy : null });
         Notify(nameof(QueueLabel));
         if (!Busy) worker = ProcessQueue();
     }
@@ -189,7 +212,7 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
             try
             {
                 var path = await Task.Run(() => service.Execute(job, progress, cancel.Token));
-                Results.Insert(0, new(job, path, Path.GetFileNameWithoutExtension(path), null));
+                History.Add(new(job, path, Path.GetFileNameWithoutExtension(path), null));
                 current = "Готово";
                 status = new(Stage.Download, 100);
             }
@@ -200,7 +223,7 @@ public sealed class MainViewModel(MediaService service) : INotifyPropertyChanged
             }
             catch (Exception ex)
             {
-                Results.Insert(0, new(job, null, name, ex.Message));
+                History.Add(new(job, null, name, ex.Message));
                 current = "Не удалось выполнить";
                 status = new(Stage.Download);
             }

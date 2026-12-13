@@ -26,7 +26,9 @@ jobs:
         if: always()
         with:
           name: Window
-          path: window.png
+          path: |
+            window.png
+            network.png
       - name: Verify dependencies, test and package
         run: ./scripts/Build.ps1
       - name: Test packaged executables with a local HTTP video

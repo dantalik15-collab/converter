@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using MediaDownloader.Core;
 using Microsoft.Win32;
 
@@ -13,17 +14,25 @@ namespace MediaDownloader;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel model;
+    private readonly MediaService service;
     private bool closing, stopped;
 
     public MainWindow()
     {
         var tools = Path.Combine(AppContext.BaseDirectory, "tools");
-        model = new MainViewModel(new MediaService(new ToolRunner(tools), tools));
+        service = new MediaService(new ToolRunner(tools), tools);
+        model = new MainViewModel(service, NetworkDialog.Remembered());
         InitializeComponent();
         DataContext = model;
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         Loaded += (_, _) => Link.Focus();
+    }
+
+    private void NetworkSettings(object sender, RoutedEventArgs e)
+    {
+        var dialog = new NetworkDialog(service, model.Proxy, model.Url.Trim()) { Owner = this };
+        if (dialog.ShowDialog() == true) model.SetProxy(dialog.Selected);
     }
 
     private void Minimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
@@ -95,13 +104,36 @@ public partial class MainWindow : Window
     }
     private static Result Row(object sender) => (Result)((FrameworkElement)sender).DataContext;
     private void ConvertResult(object sender, RoutedEventArgs e) => model.ConvertFile(Row(sender).File!);
+    private void RemoveResult(object sender, RoutedEventArgs e) => model.History.Remove(Row(sender));
+    private void ClearHistory(object sender, RoutedEventArgs e) => model.History.Clear();
+    private void ToggleHistory(object sender, RoutedEventArgs e) => model.History.Toggle();
+
+    private void CardLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Border { DataContext: Result row } card || row.Presented) return;
+        row.Presented = true;
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var duration = TimeSpan.FromMilliseconds(220);
+        var move = new TranslateTransform();
+        card.RenderTransform = move;
+        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, duration)
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop
+        });
+        card.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { FillBehavior = FillBehavior.Stop });
+    }
+
     private void Retry(object sender, RoutedEventArgs e)
     {
         var row = Row(sender);
-        model.Results.Remove(row);
+        model.History.Remove(row);
         model.Enqueue(row.Job);
     }
-    private void Details(object sender, RoutedEventArgs e) => Alert(Row(sender).Error!);
+    private void Details(object sender, RoutedEventArgs e)
+    {
+        var row = Row(sender);
+        Alert(row.Hint == null ? row.Error! : $"{row.Hint}\n\n{row.Error}");
+    }
     private void Alert(string text) => MessageBox.Show(this, text, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
     private void ShowFile(object sender, RoutedEventArgs e)
     {

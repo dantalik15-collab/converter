@@ -1,0 +1,36 @@
+<Window x:Class="MediaDownloader.NetworkDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Сеть YouTube" WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize"
+    Background="#1E2241" Foreground="{StaticResource Text}" FontFamily="Segoe UI" FontSize="16"
+    ShowInTaskbar="False" Width="560" SizeToContent="Height">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+    <Border BorderBrush="#575583" BorderThickness="1" Padding="24,18,24,22">
+        <StackPanel>
+            <TextBlock Text="Сеть YouTube" FontWeight="Bold" FontSize="24"/>
+            <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,10,0,20"
+                       Text="Прокси используется только для YouTube. Если у вас VPN для всего ПК, оставьте поле пустым. Расширение браузера обычно работает только в браузере."/>
+            <TextBlock Text="Адрес прокси" Style="{StaticResource Label}"/>
+            <DockPanel Height="37">
+                <Button DockPanel.Dock="Right" Content="Сбросить" Click="Reset" Margin="10,0,0,0" FontSize="16"/>
+                <Border Style="{StaticResource FieldBox}">
+                    <TextBox x:Name="Address" MaxLength="350" AutomationProperties.Name="Адрес прокси" TextChanged="Edited"/>
+                </Border>
+            </DockPanel>
+            <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,8,0,12"
+                       Text="HTTP, HTTPS или SOCKS5 без пароля. Например, socks5://127.0.0.1:1080. Укажите адрес и порт своего прокси."/>
+            <CheckBox x:Name="Remember" Content="Запомнить адрес на этом ПК" Foreground="{StaticResource Text}"
+                      VerticalContentAlignment="Center"/>
+            <TextBlock x:Name="Status" TextWrapping="Wrap" MinHeight="44" Margin="0,16,0,14"
+                       Foreground="#CBBEFF" FontSize="15" AutomationProperties.LiveSetting="Polite"/>
+            <DockPanel>
+                <Button DockPanel.Dock="Left" x:Name="Check" Content="Проверить" Click="TestConnection"/>
+                <Button DockPanel.Dock="Right" Content="Применить" IsDefault="True" Click="Apply"
+                        Background="{StaticResource Action}" Foreground="#080919" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                <Button Content="Отмена" IsCancel="True" HorizontalAlignment="Right"/>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>
