@@ -1,0 +1,38 @@
+name: Windows WPF smoke test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build -c Release
+      - run: dotnet run --project tests/MediaDownloader.Tests -c Release --no-build
+      - name: Launch the WPF window
+        shell: pwsh
+        run: |
+          $p = Start-Process ./src/MediaDownloader/bin/Release/net10.0-windows/MediaDownloader.exe -PassThru
+          try {
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep 1
+              $p.Refresh()
+              if ($p.HasExited) { throw "Early exit ($($p.ExitCode))" }
+              if ($p.MainWindowTitle -eq "Media Downloader" -and $p.Responding) {
+                Write-Host "Window ready"
+                $p.CloseMainWindow()
+                if (!$p.WaitForExit(10000) -or $p.ExitCode -ne 0) { throw 'Close failed' }
+                exit 0
+              }
+            }
+            throw 'Timeout waiting for the main window'
+          } catch {
+            Get-WinEvent -FilterHashtable @{ LogName='Application'; ProviderName='.NET Runtime'; StartTime=(Get-Date).AddMinutes(-2) } -ErrorAction SilentlyContinue | Format-List Message
+            throw
+          } finally {
+            if (!$p.HasExited) { $p.Kill() }
+          }
