@@ -127,8 +127,14 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Style="{StaticResource Label}" Text="{Binding QualityLabel}"/>
-                                            <ComboBox Height="36" ItemsSource="{Binding Qualities}" SelectedIndex="{Binding QualityIndex, Mode=TwoWay}"
-                                                      AutomationProperties.Name="{Binding QualityLabel}"/>
+                                            <Grid Height="36">
+                                                <ComboBox x:Name="AudioQuality" ItemsSource="{Binding AudioQualities}"
+                                                          SelectedIndex="{Binding AudioIndex, Mode=TwoWay}" AutomationProperties.Name="Качество звука"
+                                                          Visibility="{Binding Mp3, Converter={StaticResource Visible}}"/>
+                                                <ComboBox x:Name="VideoQuality" ItemsSource="{Binding VideoQualities}"
+                                                          SelectedIndex="{Binding VideoIndex, Mode=TwoWay}" AutomationProperties.Name="Качество видео"
+                                                          Visibility="{Binding Video, Converter={StaticResource Visible}}"/>
+                                            </Grid>
                                         </StackPanel>
                                     </Grid>
                                     <TextBlock Style="{StaticResource Label}" Text="Папка сохранения"/>

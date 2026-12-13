@@ -31,7 +31,6 @@ public sealed class MainViewModel(MediaService service, YouTubeProxy? initialPro
     private Task worker = Task.CompletedTask, inspecting = Task.CompletedTask;
     private string url = "";
     private bool mp3 = true;
-    private int audioIndex, videoIndex;
     private Update status = new(Stage.Download);
     private string current = "Нет активных задач";
     private bool stopping;
@@ -142,22 +141,15 @@ public sealed class MainViewModel(MediaService service, YouTubeProxy? initialPro
         {
             if (mp3 == value) return;
             mp3 = value;
-            Notify(nameof(Mp3), nameof(QualityLabel), nameof(Qualities), nameof(QualityIndex), nameof(DownloadText));
+            Notify(nameof(Mp3), nameof(Video), nameof(QualityLabel), nameof(DownloadText));
         }
     }
     public string QualityLabel => Mp3 ? "Качество звука" : "Качество видео";
-    public string[] Qualities => Mp3 ? Media.AudioLabels : Media.VideoLabels;
-    public int QualityIndex
-    {
-        get => Mp3 ? audioIndex : videoIndex;
-        set
-        {
-            if (value < 0 || value >= Qualities.Length) return;
-            if (Mp3) audioIndex = value;
-            else videoIndex = value;
-            Notify(nameof(QualityIndex));
-        }
-    }
+    public bool Video => !Mp3;
+    public string[] AudioQualities => Media.AudioLabels;
+    public string[] VideoQualities => Media.VideoLabels;
+    public int AudioIndex { get; set; }
+    public int VideoIndex { get; set; }
     public string DownloadText => Mp3 ? "Скачать MP3" : "Скачать видео";
     public bool Busy => active != null;
     public bool CanCancel => active is { IsCancellationRequested: false };
@@ -172,10 +164,10 @@ public sealed class MainViewModel(MediaService service, YouTubeProxy? initialPro
 
     public void Download()
     {
-        if (CanDownload) Enqueue(new(Url.Trim(), Folder, Mp3 ? OutputKind.Mp3 : OutputKind.Video, QualityIndex));
+        if (CanDownload) Enqueue(new(Url.Trim(), Folder, Mp3 ? OutputKind.Mp3 : OutputKind.Video, Mp3 ? AudioIndex : VideoIndex));
     }
 
-    public void ConvertFile(string file) => Enqueue(new(file, Folder, OutputKind.Mp3, audioIndex, true));
+    public void ConvertFile(string file) => Enqueue(new(file, Folder, OutputKind.Mp3, AudioIndex, true));
 
     public void Enqueue(Job job)
     {

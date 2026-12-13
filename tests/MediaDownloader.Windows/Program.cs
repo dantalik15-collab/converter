@@ -21,20 +21,29 @@ internal static class Program
         var model = (MainViewModel)window.DataContext;
         app.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         var choices = Descendants(window).OfType<RadioButton>().ToArray();
-        var quality = Descendants(window).OfType<ComboBox>().Single();
-        if (!model.Mp3 || quality.SelectedIndex != 0) throw new Exception("Invalid initial quality");
-        quality.SelectedIndex = 1;
-        choices.Single(x => Equals(x.Content, "Видео")).IsChecked = true;
-        if (model.Mp3 || quality.Items.Count != 6) throw new Exception("Video selection");
-        quality.SelectedIndex = 3;
-        choices.Single(x => Equals(x.Content, "MP3")).IsChecked = true;
-        if (!model.Mp3 || quality.SelectedIndex != 1) throw new Exception("MP3 settings lost");
+        var audio = (ComboBox)window.FindName("AudioQuality");
+        var video = (ComboBox)window.FindName("VideoQuality");
+        if (!model.Mp3 || audio.SelectedIndex != 0) throw new Exception("Invalid initial quality");
+        audio.SetCurrentValue(Selector.SelectedIndexProperty, 1);
+        for (int i = 0; i < 2; i++)
+        {
+            choices.Single(x => Equals(x.Content, "Видео")).SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            app.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            if (model.Mp3 || !video.IsVisible || audio.IsVisible || video.Items.Count != 6 ||
+                video.SelectedIndex != (i == 0 ? 0 : 3)) throw new Exception("Video selection");
+            video.SetCurrentValue(Selector.SelectedIndexProperty, 3);
+            choices.Single(x => Equals(x.Content, "MP3")).SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            app.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            if (!model.Mp3 || model.AudioIndex != 1 || model.VideoIndex != 3 || !audio.IsVisible || video.IsVisible ||
+                !Equals(audio.SelectionBoxItem, "320 кбит/с")) throw new Exception("MP3 settings lost");
+        }
         Console.WriteLine("WPF bindings OK");
         var page = Descendants(window).OfType<PageScrollViewer>().Single();
         var bar = (ScrollBar)page.Template.FindName("PART_VerticalScrollBar", page);
         double initialWidth = page.ViewportWidth;
         var history = model.History;
-        string original = Path.GetTempFileName();
+        string original = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.mp4");
+        File.WriteAllText(original, "Test file");
         try
         {
             var job = new Job("https://youtu.be/example", Path.GetTempPath(), OutputKind.Video, 0);
