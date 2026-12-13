@@ -1,0 +1,226 @@
+<Window x:Class="MediaDownloader.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:MediaDownloader"
+    Title="Media Downloader" Width="1230" Height="820" MinWidth="920" MinHeight="540"
+    WindowStartupLocation="CenterScreen" WindowStyle="None" Foreground="{StaticResource Text}"
+    FontFamily="Segoe UI" FontSize="17.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+    Closing="WindowClosing" StateChanged="WindowStateChanged">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#171A35" Offset="0"/>
+            <GradientStop Color="#12162F" Offset=".55"/>
+            <GradientStop Color="#191C39" Offset="1"/>
+        </LinearGradientBrush>
+    </Window.Background>
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions><RowDefinition Height="43"/><RowDefinition/></Grid.RowDefinitions>
+        <Border Background="#551F2344" BorderBrush="#303453" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <Path Style="{StaticResource Icon}" Data="{StaticResource Download}" Margin="30,0,24,0"/>
+                <TextBlock Text="Media Downloader" FontSize="21" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource Caption}" Content="&#xE921;" Click="Minimize" ToolTip="Свернуть"/>
+                    <Button Style="{StaticResource Caption}" Content="&#xE922;" Click="Maximize" x:Name="MaxButton" ToolTip="Развернуть"/>
+                    <Button Style="{StaticResource Caption}" Content="&#xE8BB;" Click="CloseApp" ToolTip="Закрыть"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <DockPanel Grid.Row="1">
+            <Border Width="164" BorderThickness="0,0,1,0" BorderBrush="#303453" Background="#421E2142">
+                <Button VerticalAlignment="Top" Margin="9,24,9,0" Height="44" FontWeight="SemiBold"
+                        Background="#383966" BorderThickness="0" Click="Home">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource Download}" Margin="0,0,14,0"/>
+                        <TextBlock Text="Загрузки"/>
+                    </StackPanel>
+                </Button>
+            </Border>
+            <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Viewbox VerticalAlignment="Top" Stretch="Uniform">
+                    <StackPanel Width="1066">
+                        <TextBlock Text="Загрузки" FontSize="33" FontWeight="Bold" Margin="24,10,0,12"/>
+                        <Grid Margin="18,0,16,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="674"/><ColumnDefinition Width="17"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Ссылка на видео" Style="{StaticResource Label}"/>
+                                    <DockPanel Height="35">
+                                        <Button DockPanel.Dock="Right" Margin="12,0,0,0" Width="108" Content="Вставить" Click="PasteUrl"/>
+                                        <Border Style="{StaticResource FieldBox}">
+                                            <Grid>
+                                                <TextBlock Text="https://youtu.be/..." Foreground="#A1A7C6" Margin="13,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Url}" Value="">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBox x:Name="Link" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" KeyDown="LinkKey"
+                                                         AutomationProperties.Name="Ссылка на видео"/>
+                                            </Grid>
+                                        </Border>
+                                    </DockPanel>
+                                    <TextBlock Text="YouTube  ·  Rutube" Style="{StaticResource Secondary}" Margin="8,3,0,12"/>
+                                    <Border Style="{StaticResource FieldBox}" Background="#38151A31" Height="95" Padding="9,8">
+                                        <DockPanel>
+                                            <Grid Width="242" Margin="0,0,18,0">
+                                                <Border CornerRadius="9">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#344776" Offset="0"/>
+                                                            <GradientStop Color="#56478A" Offset=".65"/>
+                                                            <GradientStop Color="#9067BC" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <Path Style="{StaticResource Icon}" Stroke="#E3DCFF" Data="M0,0 L0,26 22,13 Z"/>
+                                                </Border>
+                                                <Border CornerRadius="9">
+                                                    <Border.Background><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Border.Background>
+                                                </Border>
+                                                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3" Background="#CA080C1C" CornerRadius="5">
+                                                    <TextBlock Text="{Binding Duration}" FontSize="14" FontWeight="SemiBold" Margin="5,1"/>
+                                                </Border>
+                                            </Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding VideoTitle}" ToolTip="{Binding VideoTitle}" TextTrimming="CharacterEllipsis" FontWeight="Bold" FontSize="19"/>
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Secondary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <Grid Margin="2,8,0,8">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="30"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource Label}" Text="Формат"/>
+                                            <Border Style="{StaticResource FieldBox}" Height="36">
+                                                <UniformGrid Columns="2">
+                                                    <RadioButton Content="Видео" Style="{StaticResource Choice}" Checked="VideoSelected"/>
+                                                    <RadioButton Content="MP3" Style="{StaticResource Choice}" IsChecked="{Binding Mp3, Mode=TwoWay}"/>
+                                                </UniformGrid>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Style="{StaticResource Label}" Text="{Binding QualityLabel}"/>
+                                            <ComboBox Height="36" ItemsSource="{Binding Qualities}" SelectedIndex="{Binding QualityIndex, Mode=TwoWay}"
+                                                      AutomationProperties.Name="{Binding QualityLabel}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Label}" Text="Папка сохранения"/>
+                                    <DockPanel Height="35">
+                                        <Button DockPanel.Dock="Right" Margin="12,0,0,0" Width="108" Content="Выбрать" Click="ChooseFolder"/>
+                                        <Border Style="{StaticResource FieldBox}">
+                                            <TextBlock Text="{Binding Folder}" ToolTip="{Binding Folder}" VerticalAlignment="Center" Margin="14,0" TextTrimming="CharacterEllipsis"/>
+                                        </Border>
+                                    </DockPanel>
+                                    <Button Height="46" Width="225" Margin="2,14,0,0" HorizontalAlignment="Left" BorderThickness="0"
+                                            Background="{StaticResource Action}" Foreground="#080919" Click="Start" IsEnabled="{Binding CanDownload}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Style="{StaticResource Icon}" Data="{StaticResource Download}" Stroke="#090B19" Margin="0,0,14,0"/>
+                                            <TextBlock Text="{Binding DownloadText}" FontWeight="Bold" FontSize="20"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="21,7,17,18">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Текущая задача" FontWeight="Bold" FontSize="21"/>
+                                        <TextBlock Text="{Binding Current}" ToolTip="{Binding Current}" TextTrimming="CharacterEllipsis" FontSize="19" Margin="0,4,0,9"/>
+                                        <Grid>
+                                            <Border Height="2" Background="#555675" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource Step}" Tag="{Binding Downloading}" Width="123" HorizontalAlignment="Left">
+                                                <TextBlock Text="Загрузка" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                            </Border>
+                                            <Border Style="{StaticResource Step}" Tag="{Binding Converting}" Width="131" HorizontalAlignment="Right">
+                                                <TextBlock Text="Конвертация" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                        <Grid Height="156" Width="156" Margin="0,8,0,3">
+                                            <local:ProgressRing Value="{Binding RingValue}"/>
+                                            <TextBlock Text="{Binding Percent}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="30"/>
+                                        </Grid>
+                                        <Grid>
+                                            <Border Width="1" Height="35" Background="#51567A" HorizontalAlignment="Center"/>
+                                            <UniformGrid Columns="2">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding Speed}" FontWeight="Bold" FontSize="20" HorizontalAlignment="Center"/>
+                                                    <TextBlock Style="{StaticResource Secondary}" Text="Скорость" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding Eta}" FontWeight="Bold" FontSize="20" HorizontalAlignment="Center"/>
+                                                    <TextBlock Style="{StaticResource Secondary}" Text="Осталось" HorizontalAlignment="Center"/>
+                                                </StackPanel>
+                                            </UniformGrid>
+                                        </Grid>
+                                        <TextBlock Text="{Binding QueueLabel}" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" Margin="0,14,0,10"/>
+                                    </StackPanel>
+                                    <Button Grid.Row="2" Content="Отменить" Width="190" Height="37" IsEnabled="{Binding CanCancel}" Click="Cancel"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                        <Border Style="{StaticResource Card}" Margin="18,17,16,28" Padding="18,10,16,17">
+                            <StackPanel>
+                                <DockPanel Margin="6,0,0,15">
+                                    <Button DockPanel.Dock="Right" Content="＋  Добавить файл" Width="190" Click="AddFile" ToolTip="Конвертировать локальное видео в MP3"/>
+                                    <TextBlock Text="Готовые файлы" FontSize="26" FontWeight="Bold"/>
+                                </DockPanel>
+                                <Grid Height="72" AllowDrop="True" Drop="DropFiles" DragOver="DragFiles" DragLeave="LeaveFiles" Background="Transparent">
+                                    <Rectangle RadiusX="12" RadiusY="12" Stroke="#797FA4" StrokeDashArray="5,3" Fill="#06141930" x:Name="DropArea"/>
+                                    <StackPanel IsHitTestVisible="False" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Path Style="{StaticResource Icon}" Stroke="#C3C7EA" Margin="0,0,24,0" Data="M0,0 L17,0 27,10 27,31 0,31 Z M17,0 L17,10 27,10"/>
+                                        <TextBlock VerticalAlignment="Center" Text="Перетащите файл для конвертации"/>
+                                    </StackPanel>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Results}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource FieldBox}" Margin="0,16,0,0" Padding="26,0,12,0" Height="71">
+                                                <DockPanel>
+                                                    <Path Style="{StaticResource Icon}" Stroke="#C3C7EA" Data="M0,0 L24,0 37,12 37,41 0,41 Z M24,0 L24,12 37,12 M14,16 L24,22 14,28 Z"/>
+                                                    <Border Width="1" Height="46" Background="#51567A" Margin="20,0"/>
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                        <Button Width="105" Content="В MP3" Click="ConvertResult" Margin="12,0,0,0"
+                                                                Visibility="{Binding CanConvert, Converter={StaticResource Visible}}"/>
+                                                        <Button Width="170" Content="Показать в папке" Click="ShowFile" Margin="12,0,0,0">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Failed}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                        </Button>
+                                                        <Button Content="Подробнее" Margin="12,0,0,0" Click="Details" Visibility="{Binding Failed, Converter={StaticResource Visible}}"/>
+                                                        <Button Content="Повторить" Margin="12,0,0,0" Click="Retry" Visibility="{Binding Failed, Converter={StaticResource Visible}}"/>
+                                                    </StackPanel>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="Bold" FontSize="19"/>
+                                                        <TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis" Style="{StaticResource Secondary}" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Viewbox>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationIcon>App.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MediaDownloader.Core/MediaDownloader.Core.csproj" />
+    <Content Include="../../tools/yt-dlp.exe;../../tools/ffprobe.exe;../../tools/ffmpeg.exe;../../tools/deno.exe" Condition="Exists('../../tools/yt-dlp.exe')" Link="tools/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
