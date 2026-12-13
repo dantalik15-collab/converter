@@ -86,6 +86,15 @@
                                                     <Border.Background><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Border.Background>
                                                 </Border>
                                                 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="3" Background="#CA080C1C" CornerRadius="5">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Duration}" Value="">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
                                                     <TextBlock Text="{Binding Duration}" FontSize="14" FontWeight="SemiBold" Margin="5,1"/>
                                                 </Border>
                                             </Grid>

@@ -29,6 +29,29 @@ jobs:
           path: window.png
       - name: Verify dependencies, test and package
         run: ./scripts/Build.ps1
+      - name: Test packaged executables with a local HTTP video
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP/Release test"
+          Expand-Archive artifacts/MediaDownloader-win-x64.zip $dest
+          $tools = "$dest/tools"
+          $sample = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/fixture"
+          & "$tools/ffmpeg.exe" -v error -f lavfi -i testsrc2=s=256x144:r=20 -f lavfi -i sine -t 5 -c:v libx264 -c:a aac "$sample/clip.mp4"
+          if ($LASTEXITCODE) { throw 'Fixture creation failed' }
+          $server = Start-Process python -ArgumentList '-m http.server 39129 --bind 127.0.0.1' -WorkingDirectory $sample.FullName -PassThru
+          try {
+            dotnet run --project tests/MediaDownloader.Tests -c Release --no-build -- $tools http://127.0.0.1:39129/clip.mp4
+            if ($LASTEXITCODE) { throw 'HTTP test failed' }
+            $app = Start-Process "$dest/MediaDownloader.exe" -PassThru
+            try {
+              if (!$app.WaitForInputIdle(20000)) { throw 'Application startup timeout' }
+              Start-Sleep 2
+              $app.Refresh()
+              if ($app.MainWindowTitle -ne 'Media Downloader' -or !$app.Responding) { throw 'Application did not launch' }
+              $app.CloseMainWindow()
+              if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Application did not close' }
+            } finally { if (!$app.HasExited) { $app.Kill() } }
+          } finally { if (!$server.HasExited) { $server.Kill() } }
       - uses: actions/upload-artifact@v4
         with:
           name: Package
@@ -53,4 +76,4 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
           sha256sum MediaDownloader-win-x64.zip
-          gh release upload "$TAG" MediaDownloader-win-x64.zip
+          gh release upload "$TAG" MediaDownloader-win-x64.zip --clobber

@@ -18,7 +18,7 @@ internal static class Program
         window.Show();
         var model = (MainViewModel)window.DataContext;
         app.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
-        var source = new RenderTargetBitmap(1230, 820, 96, 96, PixelFormats.Pbgra32);
+        var source = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         source.Render(window);
         var png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(source));
